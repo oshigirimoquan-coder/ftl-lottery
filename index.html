@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinTech Lab 抽獎</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lively event tool, stage-ready on a projector
+   IDEA: a lottery drum stage, names rolling then landing
+   PICTURE: the draw stage, big rolling name and winner cards
+   COLOUR and TYPE: deep blue field, white, sky accent; Noto Sans TC
+   LAYOUT: draw stage top, ranking setup, then locked roster */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fd,#0b1224);--panel:light-dark(#ffffff,#121c36);--ink:light-dark(#0f1d3d,#eaf0ff);--muted:light-dark(#5a6a8c,#9db0d6);--line:light-dark(#d6e0f3,#24345c);--blue:light-dark(#1c4fd6,#2453d4);--blue2:light-dark(#0e2c86,#0b1f63);--onblue:#ffffff;--sky:#9fd4ff;--soft:light-dark(#eaf1ff,#18264a);--warn:#d23a3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1,h2{line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:22px;margin-bottom:12px}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,var(--blue),var(--blue2));color:var(--onblue);border-radius:22px;padding:clamp(20px,3vw,36px);display:grid;gap:18px}
+.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:baseline}
+.top h1{font-size:clamp(26px,4vw,40px);font-weight:900}
+.top p{margin:0;color:color-mix(in srgb,var(--onblue) 80%,transparent)}
+.show{position:relative;min-height:230px;display:grid;place-items:center;text-align:center;background:color-mix(in srgb,#fff 8%,transparent);border:2px solid color-mix(in srgb,#fff 25%,transparent);border-radius:18px;padding:18px;overflow:hidden}
+.reel{font-size:clamp(44px,10vw,96px);font-weight:900;line-height:1.05}
+.reel.rolling{filter:blur(1.2px);opacity:.85}
+.reel.done{color:#fff;text-shadow:0 0 24px var(--sky);animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+.sub{font-size:17px;margin-top:8px;color:color-mix(in srgb,var(--onblue) 85%,transparent)}
+.bar{height:6px;border-radius:3px;background:color-mix(in srgb,#fff 20%,transparent);margin-top:14px;overflow:hidden;width:min(320px,70vw);margin-inline:auto}
+.bar i{display:block;height:100%;width:0;background:var(--sky);transition:width .2s linear}
+.conf{position:absolute;top:40%;left:50%;width:10px;height:14px;border-radius:2px;pointer-events:none;animation:fly 1.3s ease-out forwards}
+@keyframes fly{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ctl label{display:flex;gap:8px;align-items:center}
+.num{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,#fff 12%,transparent);border-radius:999px;padding:4px}
+.num button{min-height:40px;min-width:40px;padding:0;border-radius:999px;border:0;background:#fff;color:var(--blue2);font-weight:900;font-size:20px}
+.num input{width:56px;text-align:center;min-height:40px;border:0;border-radius:8px;font-weight:900;font-size:20px;color:var(--blue2)}
+.ctl input[type=checkbox]{width:20px;height:20px;accent-color:var(--sky)}
+.go{background:#fff;color:var(--blue2);border:0;font-weight:900;font-size:19px;padding:0 34px;border-radius:999px;box-shadow:0 4px 0 color-mix(in srgb,var(--blue2) 70%,#000)}
+.go:active{transform:translateY(2px);box-shadow:0 2px 0 color-mix(in srgb,var(--blue2) 70%,#000)}
+.go:disabled{opacity:.55;cursor:not-allowed}
+.ghost{background:transparent;color:var(--onblue);border:1px solid color-mix(in srgb,#fff 50%,transparent);border-radius:999px}
+.ghost:hover{background:color-mix(in srgb,#fff 12%,transparent)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));gap:10px}
+.card{background:#fff;color:var(--blue2);border-radius:14px;padding:12px 14px;animation:rise .45s ease-out both}
+.card b{display:block;font-size:22px;font-weight:900}
+.card span{font-size:14px;color:#4a5f8f}
+@keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+.hist{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.hist li{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;background:color-mix(in srgb,#000 20%,transparent);border-radius:10px;padding:8px 12px}
+.hist button{min-height:36px;background:transparent;color:var(--onblue);border-color:color-mix(in srgb,#fff 40%,transparent);font-size:14px}
+</style>
+<div class="band">
+  <section class="stage" aria-label="抽獎">
+    <div class="top">
+      <h1>FinTech Lab 期末抽獎</h1>
+      <p id="sum"></p>
+    </div>
+    <div class="show" id="show" aria-live="polite">
+      <div><div class="reel" id="reel">準備開抽</div><div class="sub" id="sub">先在下方設定 casino 排名，再按抽獎</div><div class="bar" id="bar" hidden><i id="barI"></i></div></div>
+    </div>
+    <div class="ctl">
+      <label>抽
+        <span class="num"><button id="dec" aria-label="少抽一人">−</button><input id="cnt" type="number" min="1" value="1" inputmode="numeric" aria-label="抽出人數"><button id="inc" aria-label="多抽一人">+</button></span>
+      人</label>
+      <button class="go" id="go">開始抽獎</button>
+      <button class="ghost" id="resetDraw">重設抽獎</button>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div>
+      <h2 style="font-size:18px">中獎紀錄</h2>
+      <ul class="hist" id="hist"></ul>
+    </div>
+  </section>
+</div>
+
+<style>
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:10px}
+.opts fieldset{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.opts legend{font-weight:700;padding:0 4px}
+.opts fieldset:disabled{opacity:.5}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:999px;cursor:pointer}
+.pill:has(input:checked){border-color:var(--blue);background:var(--soft);color:var(--blue);font-weight:700}
+.pill input{accent-color:var(--blue);width:18px;height:18px;margin:0}
+.opts input[type=range]{accent-color:var(--blue);width:120px}
+.opts button{min-height:40px;font-size:15px}
+</style>
+<div class="band">
+  <h2>抽獎選項</h2>
+  <div class="opts">
+    <fieldset><legend>中獎之後</legend>
+      <label class="pill"><input type="radio" name="mode" value="minus">扣一張，剩下的券繼續抽</label>
+      <label class="pill"><input type="radio" name="mode" value="out">直接出局</label></fieldset>
+    <fieldset id="repFs"><legend>同一輪內</legend>
+      <label class="pill"><input type="radio" name="repeat" value="0">每人最多中一次</label>
+      <label class="pill"><input type="radio" name="repeat" value="1">可以重複中</label></fieldset>
+    <fieldset><legend>動畫速度</legend>
+      <label class="pill"><input type="radio" name="speed" value="fast">快</label>
+      <label class="pill"><input type="radio" name="speed" value="normal">標準</label>
+      <label class="pill"><input type="radio" name="speed" value="slow">慢</label></fieldset>
+    <fieldset><legend>音效</legend>
+      <label class="pill"><input type="checkbox" id="snd">開啟</label>
+      <input type="range" id="vol" min="0" max="1" step="0.05" aria-label="音量">
+      <button id="testSnd">試聽</button></fieldset>
+  </div>
+</div>
+
+<style>
+.ranks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:10px}
+.rk{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:6px}
+.rk b{font-size:17px}
+.rk select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.rk span{color:var(--muted);font-size:14px}
+.rk.on{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.note{color:var(--muted);font-size:14px;margin:10px 0 0}
+.warn{color:var(--warn);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:baseline}
+</style>
+<div class="band">
+  <div class="row"><h2>Casino 排名加碼</h2><button id="resetRank">清除排名</button></div>
+  <div class="ranks" id="ranks"></div>
+  <p class="note" id="rankNote"></p>
+</div>
+
+<style>
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:var(--soft);font-weight:700;font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.grp td{background:var(--soft);font-weight:700}
+tr.out td{color:var(--muted);text-decoration:line-through}
+.tot{font-weight:900;font-size:17px}
+.plus{color:var(--blue);font-weight:700}
+</style>
+<div class="band">
+  <div class="row"><h2>名單與張數</h2><button id="resetAll">全部重設</button></div>
+  <div class="scroll"><table>
+    <thead><tr><th>姓名</th><th>英文名</th><th>系級</th><th class="n">原有</th><th class="n">加碼</th><th class="n">已中</th><th class="n">剩餘</th><th class="n">中獎機率</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+  <p class="note">原有張數已鎖定。中獎後的處理依上方選項。機率為抽下一張時的機率。設定存在這台裝置的瀏覽器。</p>
+</div>
+
+<script>
+{
+const GROUPS=['1 投資與財富管理','2 永續金融','3 數位資產','4 支付與轉帳','5 保險科技'];
+const AUD='旁聽生';
+const P=[
+['1 投資與財富管理','李維中','Willy','統計一',3],['1 投資與財富管理','蔡承宏','Jack','資管三',4],['1 投資與財富管理','徐晨硯','Sunny','資科三',1],['1 投資與財富管理','忻桂宇','Ellie','科智碩一',3],
+['2 永續金融','陽浩鈞','Albert','統計二',2],['2 永續金融','陳若昀','Zoe','財管三',2],['2 永續金融','陳沛云','Polly','財管三',2],['2 永續金融','黃宜淨','Rebecca','地政三',2],['2 永續金融','林品毅','Zach','外交三',2],
+['3 數位資產','楊侑緗','Afra','財政二',1],['3 數位資產','施宥丞','Craig','科智碩一',3],['3 數位資產','黨郁勝','Eason','風管三',3],['3 數位資產','顏子泰','Eric','資科三',1],
+['4 支付與轉帳','申惟旻','Sylvia','資管二',2],['4 支付與轉帳','陳晏儀','Chloe','國貿二',2],['4 支付與轉帳','張華軒','Dalton','財政二',2],
+['5 保險科技','張學誌','Johnny','統計碩一',1],['5 保險科技','顏睿廷','Eric','統計碩一',2],['5 保險科技','吳宗甫','Dalton','外交三',3],['5 保險科技','何昀哲','Jerry','外交三',2],
+[AUD,'廖阡皓','Louis','財政二',1],[AUD,'曾璿縈','Jason','韓文二',1],[AUD,'黃哲熏','Eva','國貿一',1],[AUD,'葉于萱','Claire','金融二',1],[AUD,'賴昱樑','Andrew','國貿一',0]
+].map((p,i)=>Object.freeze({id:i,g:p[0],zh:p[1],en:p[2],dept:p[3],base:p[4]}));
+const KEY='ftl-lottery-v2';
+const DEF={mode:'minus',repeat:false,speed:'normal',sound:true,vol:0.6};
+const fresh=()=>({rank:{},rounds:[],opt:{...DEF}});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+S.opt={...DEF,...(S.opt||{})};
+const SP=()=>({fast:.5,normal:1,slow:1.6}[S.opt.speed]||1);
+let ac;
+const actx=()=>{if(!S.opt.sound)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}};
+function tone(f,t0,d,type,g){const a=actx();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),v=a.createGain();
+  o.type=type;o.frequency.value=f;v.gain.setValueAtTime(0.0001,t);v.gain.exponentialRampToValueAtTime(Math.max(0.0002,g*S.opt.vol),t+0.008);v.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  o.connect(v).connect(a.destination);o.start(t);o.stop(t+d+0.03)}
+const tick=()=>tone(850+Math.random()*350,0,0.045,'square',0.1);
+const fanfare=()=>{[523,659,784].forEach((f,i)=>tone(f,i*0.1,0.16,'triangle',0.35));[1047,1319].forEach(f=>tone(f,0.3,0.7,'triangle',0.28))};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+const bonus=p=>{const r=S.rank[p.g];return r?7-r:0};
+const full=p=>p.base+bonus(p);
+const usedMap=()=>{const m={};S.rounds.flat().forEach(w=>m[w.id]=(m[w.id]||0)+1);return m};
+let tmp={};
+const used=p=>(usedMap()[p.id]||0)+(tmp[p.id]||0);
+const total=p=>{const u=used(p);return S.opt.mode==='out'&&u>0?0:Math.max(0,full(p)-u)};
+const inPool=p=>total(p)>0;
+const multi=()=>S.opt.mode==='minus'&&S.opt.repeat;
+const maxN=c=>multi()?c.reduce((a,p)=>a+total(p),0):c.length;
+const after=w=>S.opt.mode==='out'?'已出局':`扣一張後剩 ${total(w)-1} 張`;
+function renderOpts(){
+  document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=r.value===S.opt.mode);
+  document.querySelectorAll('input[name=repeat]').forEach(r=>r.checked=(r.value==='1')===S.opt.repeat);
+  document.querySelectorAll('input[name=speed]').forEach(r=>r.checked=r.value===S.opt.speed);
+  $('repFs').disabled=S.opt.mode==='out'||busy;$('snd').checked=S.opt.sound;$('vol').value=S.opt.vol;$('vol').disabled=!S.opt.sound;
+}
+const pool=()=>P.filter(inPool);
+let busy=false;
+
+function renderRanks(){
+  const used={};Object.values(S.rank).forEach(r=>used[r]=(used[r]||0)+1);
+  $('ranks').innerHTML=GROUPS.map(g=>{
+    const r=S.rank[g]||'';const n=P.filter(p=>p.g===g).length;
+    return `<div class="rk${r?' on':''}"><b>${esc(g)}</b>
+      <select data-g="${esc(g)}" aria-label="${esc(g)} 排名"><option value="">未設定</option>${[1,2,3,4,5].map(k=>`<option value="${k}"${r==k?' selected':''}>第 ${k} 名（每人 +${7-k}）</option>`).join('')}</select>
+      <span>${n} 人${r?`，全組共加 ${(7-r)*n} 張`:''}</span></div>`}).join('');
+  const dup=Object.entries(used).filter(([k,v])=>v>1).map(([k])=>`第 ${k} 名`);
+  $('rankNote').innerHTML=dup.length?`<span class="warn">${dup.join('、')}重複設定了，請確認是否為並列。</span>`:'第 1 名每人加 6 張，第 2 名加 5 張，依序到第 5 名加 2 張。旁聽生不加碼。';
+}
+
+function render(){
+  renderRanks();renderOpts();
+  const pl=pool();const T=pl.reduce((a,p)=>a+total(p),0);
+  let html='';
+  [...GROUPS,AUD].forEach(g=>{
+    const ps=P.filter(p=>p.g===g);const gt=ps.reduce((a,p)=>a+total(p),0);
+    html+=`<tr class="grp"><td colspan="6">${esc(g)}${S.rank[g]?`（casino 第 ${S.rank[g]} 名）`:''}</td><td class="n">${gt}</td><td></td></tr>`;
+    ps.forEach(p=>{const ok=inPool(p),t=total(p),b=bonus(p),u=used(p);
+      html+=`<tr class="${ok?'':'out'}"><td>${esc(p.zh)}</td><td>${esc(p.en)}</td><td>${esc(p.dept)}</td><td class="n">${p.base}</td>
+      <td class="n">${b?`<span class="plus">+${b}</span>`:'0'}</td><td class="n">${u?`<b>${u}</b>`:'0'}</td><td class="n tot">${t}</td>
+      <td class="n">${ok&&T?(t/T*100).toFixed(1)+'%':'–'}</td></tr>`});
+  });
+  $('tb').innerHTML=html;
+  $('sum').textContent=`池中 ${pl.length} 人，共 ${T} 張券`;
+  const M=maxN(pl);const c=$('cnt');c.max=Math.max(1,M);if(+c.value>M&&M)c.value=M;
+  $('hist').innerHTML=S.rounds.length?S.rounds.map((r,i)=>`<li><span>第 ${i+1} 輪（抽 ${r.length} 張）：${r.map(w=>`<b>${esc(P[w.id].zh)}</b>`).join('、')}</span><button data-u="${i}">撤銷這輪</button></li>`).reverse().join(''):'<li>尚未抽出</li>';
+  $('go').disabled=!T||busy;
+  save();
+}
+
+function pickOne(cands){
+  const T=cands.reduce((a,p)=>a+total(p),0);let r=Math.random()*T;
+  for(const p of cands){r-=total(p);if(r<0)return p}
+  return cands[cands.length-1];
+}
+function confetti(){
+  if(reduce())return;const box=$('show');const cols=['#ffffff','#9fd4ff','#5b8cff','#dbe9ff'];
+  for(let i=0;i<40;i++){const s=document.createElement('i');s.className='conf';
+    const a=Math.random()*Math.PI*2,d=120+Math.random()*220;
+    s.style.cssText=`background:${cols[i%4]};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;--r:${Math.random()*720-360}deg`;
+    box.appendChild(s);setTimeout(()=>s.remove(),1400)}
+}
+async function roll(winner,cands,i,n){
+  const reel=$('reel'),sub=$('sub');
+  sub.textContent=n>1?`抽出第 ${i+1} / ${n} 位…`:'抽獎中…';
+  reel.className='reel rolling';
+  const steps=reduce()?0:(n>3?16:28);
+  for(let k=0;k<steps;k++){reel.textContent=cands[Math.floor(Math.random()*cands.length)].zh;tick();await sleep((35+k*k*(n>3?0.9:0.5))*SP())}
+  reel.textContent=`${winner.zh} ${winner.en}`;reel.className='reel';void reel.offsetWidth;reel.className='reel done';
+  sub.textContent=`${winner.g}，${after(winner)}`;confetti();fanfare();
+  const card=document.createElement('div');card.className='card';
+  card.innerHTML=`<b>${esc(winner.zh)} ${esc(winner.en)}</b><span>${esc(winner.g)}，${after(winner)}</span>`;
+  $('cards').appendChild(card);
+  $('barI').style.width=((i+1)/n*100)+'%';
+  await sleep(reduce()?0:(n>1?900:300)*SP());
+}
+$('go').addEventListener('click',async()=>{
+  if(busy)return;let cands=pool();if(!cands.length)return;
+  let n=Math.max(1,Math.min(maxN(cands),parseInt($('cnt').value)||1));
+  actx();busy=true;$('go').disabled=true;$('repFs').disabled=true;$('cards').innerHTML='';$('bar').hidden=n<2;$('barI').style.width='0';
+  const round=[];tmp={};
+  for(let i=0;i<n;i++){const w=pickOne(cands);await roll(w,cands,i,n);round.push({id:w.id,t:total(w)});tmp[w.id]=(tmp[w.id]||0)+1;cands=pool().filter(p=>multi()||!tmp[p.id]);if(!cands.length)break}
+  tmp={};S.rounds.push(round);
+  $('sub').textContent=n>1?`本輪共抽出 ${n} 位`:$('sub').textContent;
+  busy=false;render();
+});
+$('testSnd').addEventListener('click',()=>{if(!S.opt.sound){S.opt.sound=true;render()}let k=0;const f=()=>{if(k++<8){tick();setTimeout(f,60+k*k*6)}else fanfare()};f()});
+const setCnt=v=>{const max=+$('cnt').max||1;$('cnt').value=Math.max(1,Math.min(max,v))};
+$('dec').addEventListener('click',()=>setCnt(+$('cnt').value-1));
+$('inc').addEventListener('click',()=>setCnt(+$('cnt').value+1));
+$('cnt').addEventListener('change',()=>setCnt(parseInt($('cnt').value)||1));
+document.addEventListener('change',e=>{
+  if(e.target.matches('select[data-g]')){const v=e.target.value;if(v)S.rank[e.target.dataset.g]=+v;else delete S.rank[e.target.dataset.g];render()}
+  if(busy)return;const t=e.target;
+  if(t.name==='mode')S.opt.mode=t.value;
+  else if(t.name==='repeat')S.opt.repeat=t.value==='1';
+  else if(t.name==='speed')S.opt.speed=t.value;
+  else if(t.id==='snd')S.opt.sound=t.checked;
+  else if(t.id==='vol')S.opt.vol=+t.value;
+  else return;
+  render();
+});
+document.addEventListener('click',e=>{const u=e.target.closest('[data-u]');if(u&&!busy){S.rounds.splice(+u.dataset.u,1);render()}});
+const armed={};
+const twoStep=(btn,label,fn)=>btn.addEventListener('click',()=>{
+  if(busy)return;
+  if(armed[btn.id]){fn();armed[btn.id]=false;btn.textContent=label;render();return}
+  armed[btn.id]=true;btn.textContent='再按一次確認';setTimeout(()=>{armed[btn.id]=false;btn.textContent=label},3000);
+});
+twoStep($('resetRank'),'清除排名',()=>{S.rank={}});
+twoStep($('resetDraw'),'重設抽獎',()=>{S.rounds=[];$('reel').textContent='準備開抽';$('reel').className='reel';$('sub').textContent='抽獎紀錄已清空，排名保留';$('cards').innerHTML='';$('bar').hidden=true});
+twoStep($('resetAll'),'全部重設',()=>{S=fresh();$('reel').textContent='準備開抽';$('reel').className='reel';$('sub').textContent='先在下方設定 casino 排名，再按抽獎';$('cards').innerHTML='';$('bar').hidden=true});
+render();
+}
+</script>
+</body>
+</html>
